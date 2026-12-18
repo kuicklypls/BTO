@@ -5496,15 +5496,15 @@ function renderSel() {
   const lk = sel.userData.locked;
   el.append(h('div', {}, h('button', {textContent: lk ? 'Unlock' : 'Lock in place', onclick: () => { sel.userData.locked = !lk; select(sel); }}),
     lk ? 'Locked: unlock to move, rotate, resize or delete.' : ''));
+  if (sel.userData.fab) { const fbz = sel.userData.fab, mt = h('select', {onchange: e => { setFabric(sel, e.target.value); renderSel(); }}, ...Object.keys(FABRICS).map(k => h('option', {textContent: k}))); mt.value = fbz.m;
+    el.append(h('div', {className: 'row'}, 'Fabric', mt), h('div', {className: 'row'}, 'Opacity ' + Math.round(fbz.op * 100) + '%', h('input', {type: 'range', min: 10, max: 100, step: 1, value: Math.round(fbz.op * 100), oninput: e => setFabric(sel, fbz.m, +e.target.value / 100), onchange: () => renderSel()})),
+      h('div', {textContent: 'Picking a fabric sets a realistic opacity and finish; then adjust opacity and the Colour box to taste. Velvet looks best in a deep colour.'})); }
   if (lk) return;
   el.append(...dimUI(sel));
   if (sel.userData.projector) el.append(h('div', {className: 'row'}, 'Project onto height (m)', h('input', {type: 'range', min: 0, max: 1.4, step: .01, value: sel.userData.projY, oninput: e => setProj(sel, +e.target.value)})), h('div', {className: 'row'}, 'Arm length (cm)', h('input', {type: 'range', min: .3, max: 1.3, step: .05, value: sel.userData.arm || .8, oninput: e => setArm(sel, +e.target.value)})), h('div', {textContent: 'Wall plate is at the back. Table tops: sewing table 0.90, work table 0.76, sewing desk 0.75.'}));
   if (sel.userData.slideout) el.append(h('div', {className: 'row'}, 'Slide-out desk (- left / + right)', h('input', {type: 'range', min: -100, max: 100, step: 1, value: sel.userData.open || 0, oninput: e => setOpen(sel, +e.target.value)})), h('div', {className: 'row'}, 'Swing desk (°)', h('input', {type: 'range', min: -120, max: 120, step: 1, value: sel.userData.swing || 0, oninput: e => setSwing(sel, +e.target.value)})), h('div', {textContent: 'Negative values slide it out to the left instead (the desk flips to the left side). Slide it out, then swing it on its pivot (near the dresser\'s right back corner): with the desk slid out, + swings its far end to the front. Or click the desk part again to slide it out / in.'}));
   if (sel.userData.drawers) el.append(h('div', {className: 'row'}, 'Drawers open (%)', h('input', {type: 'range', min: 0, max: 100, step: 1, value: sel.userData.open || 0, oninput: e => setOpen(sel, +e.target.value)})));
   if (sel.userData.door || sel.userData.curtain || sel.userData.drawers) el.append(h('div', {textContent: 'Click it in the 3D view to open or close. Drag to move.'}));
-  if (sel.userData.fab) { const fbz = sel.userData.fab, mt = h('select', {onchange: e => { setFabric(sel, e.target.value); renderSel(); }}, ...Object.keys(FABRICS).map(k => h('option', {textContent: k}))); mt.value = fbz.m;
-    el.append(h('div', {className: 'row'}, 'Fabric', mt), h('div', {className: 'row'}, 'Opacity ' + Math.round(fbz.op * 100) + '%', h('input', {type: 'range', min: 10, max: 100, step: 1, value: Math.round(fbz.op * 100), oninput: e => setFabric(sel, fbz.m, +e.target.value / 100), onchange: () => renderSel()})),
-      h('div', {textContent: 'Picking a fabric sets a realistic opacity and finish; then adjust opacity and the Colour box to taste. Velvet looks best in a deep colour.'})); }
   if (sel.userData.curtain) el.append(h('div', {className: 'row'}, 'Open (%)', h('input', {type: 'range', min: 0, max: 100, step: 1, value: sel.userData.open || 0, oninput: e => setOpen(sel, +e.target.value)})));
   if (sel.userData.door) el.append(h('div', {className: 'row'}, 'Open (°)', h('input', {type: 'range', min: 0, max: 110, step: 1, value: sel.userData.open || 0, oninput: e => setOpen(sel, +e.target.value)})),
     h('button', {textContent: 'Snap to nearest door opening', onclick: () => { snapDoor(sel, Infinity); renderSel(); }}));
@@ -5766,7 +5766,7 @@ const HELP = {doll: 'Drag to rotate in any direction, right-drag to pan (or pres
 function setMode(mo) {
   mode = mo; orbit.enabled = mo === 'doll';
   [['bDoll', 'doll'], ['bWalk', 'walk'], ['bTour', 'tour']].forEach(([id, k]) => $(id).classList.toggle('on', k === mo));
-  ceil.forEach(c => c.visible = mo !== 'doll'); $('label').style.display = mo === 'doll' ? 'none' : 'block'; $('help').textContent = HELP[mo];
+  ceil.forEach(c => c.visible = mo !== 'doll'); $('label').style.display = mo === 'doll' ? 'none' : 'block'; $('help').textContent = HELP[mo] + '  [build 18-Dec-C: curtain fabrics]';
   if (mo === 'doll') { cam.position.set(6.5, 17, 14); orbit.target.set(6.5, 0, 4.4); orbit.update(); }
   if (mo === 'walk') { cam.position.set(10.35, 1.6, 8.0); yaw = 0; pitch = 0; }
   $('bPause').style.display = mo === 'tour' ? '' : 'none';
