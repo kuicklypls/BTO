@@ -4845,7 +4845,7 @@ function fillWall(g) {   // builds the wall's boxes from its spec plus any openi
 }
 function wall(x0, z0, x1, z1, t, c, ops = [], more = {}) {
   const g = new THREE.Group(); g.name = 'Wall';
-  g.userData = {wall: true, structural: c === 0x3a3128, rects: [], key: [x0, z0, x1, z1].join(), horiz: z0 === z1, spec: {x0, z0, x1, z1, t, c, ops, ...more}, extra: []};
+  g.userData = {wall: true, structural: c === 0x3a3128, rects: [], key: [x0, z0, x1, z1].join(), horiz: z0 === z1, spec: {x0, z0, x1, z1, t, c, ops, ...more}, extra: [], ops0: JSON.stringify(ops)};
   fillWall(g); scene.add(g); walls.push(g); return g;
 }
 // Walls you add: plain non-structural walls (warm white). Position and length live in the spec, so they can slide and resize.
@@ -5055,6 +5055,30 @@ const MK = {
   'Tall cabinet': (x, z) => piece('Tall cabinet', () => fb(x, z, .6, .6, 2.1, C.oak)),
   'Island counter': (x, z) => piece('Island counter', () => unit(x, z, 1.6, .8)),
   'Faucet': (x, z) => piece('Faucet', () => { cyl(x, z, .015, .25, steel); box(x - .01, .24, z - .01, x + .01, .26, z + .15, steel); }),
+  // Fridges (front faces +z). Colours editable. Sizes: retro 60x66x165, side-by-side 91x73x178, under-counter 60x60x85 cm.
+  'Fridge, retro mid-century (mint)': (x, z) => piece('Fridge, retro mid-century (mint)', () => { const body = m(0xa9d1c0, .35, .15), ch = m(0xc9ccd0, .25, .9), dk = m(0x2a2a2a, .6);
+    fb(x, z, .6, .66, 1.65, 0, .06, body); fb(x, z + .335, .58, .01, .01, 0, 1.12, dk);             // body + door seam
+    fb(x, z + .338, .6, .006, .004, 0, .5, ch); fb(x, z + .338, .6, .006, .004, 0, 1.12, ch);       // chrome trim lines
+    fb(x - .2, z + .35, .03, .03, .22, 0, 1.2, ch); fb(x - .2, z + .35, .03, .03, .3, 0, .62, ch);   // chunky pull handles
+    fb(x + .12, z + .338, .09, .006, .03, 0, 1.5, ch);                                                // badge
+    for (const [a, b] of [[-.25, -.27], [.25, -.27], [-.25, .27], [.25, .27]]) fb(x + a, z + b, .05, .05, .06, 0, 0, dk); }),
+  'Side-by-side fridge (stainless)': (x, z) => piece('Side-by-side fridge (stainless)', () => { const st = m(0xb8bcc0, .3, .85), dk = m(0x1e1e20, .5);
+    fb(x, z, .91, .73, 1.78, 0, 0, st); fb(x, z + .37, .01, .01, 1.74, 0, .02, dk);                   // door split
+    fb(x - .03, z + .385, .025, .03, .8, 0, .55, st); fb(x + .03, z + .385, .025, .03, .8, 0, .55, st);   // long bar handles
+    fb(x - .22, z + .372, .26, .006, .36, 0, 1.15, dk);                                                // water / ice panel
+    fb(x, z + .366, .88, .006, .01, 0, .04, dk); }),
+  'Under-counter fridge': (x, z) => piece('Under-counter fridge', () => { const st = m(0xb8bcc0, .3, .85), dk = m(0x1e1e20, .5);
+    fb(x, z, .6, .6, .85, 0, 0, st); fb(x, z + .305, .52, .02, .02, 0, .72, dk); fb(x + .22, z + .31, .02, .02, .4, 0, .4, st); fb(x, z + .302, .6, .006, .005, 0, .25, dk); }),
+  // Fluted panels (front faces +z; rotate / Shift-drag flush to a wall). Resize with the width / depth / height boxes.
+  'Fluted wall panel (walnut)': (x, z) => piece('Fluted wall panel (walnut)', () => { const wd = m(0x7a4a2e, .5), bk = m(0x4a2d1b, .7), W = 1.2, H = 2.4;   // 1.2 x 2.4 m, 3 cm deep
+    fb(x, z, W, .012, H, 0, 0, bk); for (let i = 0; i < Math.round(W / .03); i++) fb(x - W / 2 + .015 + i * .03, z + .012, .022, .018, H, 0, 0, wd); }),
+  'Fluted glass panel (freestanding, black frame)': (x, z) => piece('Fluted glass panel (freestanding, black frame)', () => { const fr = m(0x1d1d1f, .45, .5), rib = new THREE.MeshStandardMaterial({color: lin(0xe8f0f2), transparent: true, opacity: .55, roughness: .35}), W = 1, H = 2.05;
+    fb(x, z, W, .03, .04, 0, H - .04, fr); fb(x, z, W, .03, .04, 0, .1, fr); [-1, 1].forEach(sd => fb(x + sd * (W / 2 - .02), z, .04, .03, H - .1, 0, .1, fr));
+    fb(x, z, W - .08, .008, H - .18, 0, .14, rib); for (let i = 0; i < Math.round((W - .1) / .04); i++) fb(x - (W - .1) / 2 + .02 + i * .04, z + .008, .014, .008, H - .18, 0, .14, rib);
+    [-1, 1].forEach(sd => fb(x + sd * .3, z, .05, .4, .1, 0, 0, fr)); }),   // T-feet so it stands alone
+  'Fluted wood slat screen (room divider)': (x, z) => piece('Fluted wood slat screen (room divider)', () => { const wd = m(0x7a4a2e, .5), W = 1.2, H = 2.0;   // see-through slats between a top and bottom rail
+    fb(x, z, W, .05, .05, 0, H - .05, wd); fb(x, z, W, .05, .05, 0, .1, wd); for (let i = 0; i < Math.round(W / .06); i++) fb(x - W / 2 + .03 + i * .06, z, .035, .035, H - .15, 0, .1, wd);
+    [-1, 1].forEach(sd => fb(x + sd * .4, z, .05, .45, .1, 0, 0, wd)); }),
   'Fridge-freezer': (x, z) => piece('Fridge-freezer', () => { fb(x, z, .6, .65, 1.8, 0, 0, m(0xd9d4c8, .4, .3)); fb(x, z + .33, .6, .01, .01, C.dk, 1.15); fb(x + .22, z + .34, .02, .02, .4, C.dk, 1.2); }),
   'Cooker': (x, z) => piece('Cooker', () => { fb(x, z, .6, .6, .9, 0, 0, steel); fb(x, z, .6, .6, .01, C.dk, .9); fb(x, z + .3, .4, .02, .3, C.dk, .3);
     [[-.15, -.15], [.15, -.15], [-.15, .15], [.15, .15]].forEach(([a, b]) => cyl(x + a, z + b, .08, .01, m(0x444444), .91)); }),
@@ -5381,19 +5405,25 @@ function addOpening() {
   if (u.structural) toast('Structural wall: HDB does not allow cutting it. Opening cut here for visualisation only.');
   u.extra.push(opType === 'door' ? [a, a + opW, 0, 2.1] : [a, a + opW, .9, 2.1]); rebuildWall(sel); select(sel);
 }
-function editList(u) {   // openings you added can be moved, resized or removed; the original HDB doors and windows cannot
-  const len = wallLen(u);
-  const slider = (label, min, max, val, fn) => h('div', {className: 'row'}, label, h('input', {type: 'range', min, max: Math.max(min, max), step: .05, value: val, onchange: e => fn(+e.target.value)}));
-  return u.extra.map((o, i) => {
-    const door = o[2] === 0, apply = f => { if (u.locked) return toast('This wall is locked.'); const n = o.slice(); f(n);
-      if (n[0] < -1e-6 || n[1] > len + 1e-6 || n[1] - n[0] < .3 || n[3] - n[2] < .3) { toast('That does not fit on the wall.'); return select(sel); }
-      if (clash(u, n[0], n[1], o)) { toast('That would overlap another opening.'); return select(sel); }
-      u.extra[i] = n; rebuildWall(sel); select(sel); };
-    return h('div', {style: 'border-top:1px solid #0002;margin-top:6px;padding-top:4px'}, h('b', {textContent: (door ? 'Your door ' : 'Your window ') + (i + 1)}),
-      slider('Position', 0, len - (o[1] - o[0]), o[0], v => apply(n => { const w = n[1] - n[0]; n[0] = v; n[1] = v + w; })),
-      slider('Width', .4, Math.min(3, len - o[0]), o[1] - o[0], v => apply(n => { n[1] = n[0] + v; })),
-      ...(door ? [] : [slider('Sill height', .2, o[3] - .3, o[2], v => apply(n => { n[2] = v; })), slider('Top height', o[2] + .3, 2.4, o[3], v => apply(n => { n[3] = v; }))]),
-      h('button', {textContent: 'Remove this ' + (door ? 'door' : 'window'), onclick: () => { if (u.locked) return; u.extra.splice(i, 1); rebuildWall(sel); select(sel); }}));
+function editList(u) {   // every opening (original HDB ones too) can be moved, resized or removed: type centimetres or nudge with the buttons
+  const len = wallLen(u), sp = u.spec, w = sel;
+  const ctr = o => { const along = (u.horiz ? sp.x0 : sp.z0) + (o[0] + o[1]) / 2; return u.horiz ? [along, sp.z0 + w.position.z] : [sp.x0 + w.position.x, along]; };
+  const num = (label, val, fn) => h('div', {className: 'row'}, label + ' (cm)', h('input', {type: 'number', step: 1, value: Math.round(val * 100), style: 'width:64px', onchange: e => { const v = parseFloat(e.target.value); if (isFinite(v)) fn(v / 100); else select(sel); }}));
+  const rows = []; [[sp.ops, 'HDB '], [u.extra, 'Your ']].forEach(([arr, who]) => arr.forEach((o, i) => rows.push({arr, i, o, who})));
+  return rows.map(({arr, i, o, who}, n) => {
+    const door = o[2] === 0, apply = f => { if (u.locked) return toast('This wall is locked.'); const nw = o.slice(); f(nw);
+      if (nw[0] < -1e-6 || nw[1] > len + 1e-6 || nw[1] - nw[0] < .3 || nw[3] - nw[2] < .3) { toast('That does not fit on the wall.'); return select(sel); }
+      if (clash(u, nw[0], nw[1], o)) { toast('That would overlap another opening.'); return select(sel); }
+      const [ox, oz] = ctr(o), [nx, nz] = ctr(nw); arr[i] = nw;
+      pieces.forEach(p => { if (p.userData.door && Math.hypot(p.position.x - ox, p.position.z - oz) < .1) { p.position.x += nx - ox; p.position.z += nz - oz; } });   // a door fitted in this opening moves with it
+      rebuildWall(sel); select(sel); };
+    return h('div', {style: 'border-top:1px solid #0002;margin-top:6px;padding-top:4px'}, h('b', {textContent: who + (door ? 'door ' : 'window ') + (n + 1)}),
+      num('From ' + (u.horiz ? 'west' : 'north') + ' end', o[0], v => apply(q => { const wd = q[1] - q[0]; q[0] = v; q[1] = v + wd; })),
+      h('div', {}, h('button', {textContent: '-5 cm', onclick: () => apply(q => { q[0] -= .05; q[1] -= .05; })}), h('button', {textContent: '+5 cm', onclick: () => apply(q => { q[0] += .05; q[1] += .05; })}),
+        h('button', {textContent: 'Centre on wall', onclick: () => apply(q => { const wd = q[1] - q[0]; q[0] = (len - wd) / 2; q[1] = q[0] + wd; })})),
+      num('Width', o[1] - o[0], v => apply(q => { q[1] = q[0] + v; })),
+      ...(door ? [] : [num('Sill height', o[2], v => apply(q => { q[2] = v; })), num('Top height', o[3], v => apply(q => { q[3] = v; }))]),
+      h('button', {textContent: 'Remove this ' + (door ? 'door' : 'window'), onclick: () => { if (u.locked) return; arr.splice(i, 1); rebuildWall(sel); select(sel); }}));
   });
 }
 function openingUI() {
@@ -5405,7 +5435,7 @@ function openingUI() {
   return h('div', {}, h('h4', {textContent: 'Cut an opening'}), h('div', {className: 'row'}, 'Type', type), h('div', {className: 'row'}, 'Position', pos), h('div', {className: 'row'}, 'Width', wid),
     h('div', {textContent: 'Orange box = the opening. Position is measured from the ' + (u.horiz ? 'west' : 'north') + ' end of the wall (' + len.toFixed(2) + ' m long). If the spot is taken it goes to the nearest free spot.'}),
     h('button', {textContent: 'Cut opening', onclick: addOpening}), h('button', {textContent: 'Undo last opening', onclick: () => { if (u.extra.length && !u.locked) { u.extra.pop(); rebuildWall(sel); select(sel); } }}),
-    ...(u.extra.length ? [h('h4', {textContent: 'Openings you added'}), h('div', {textContent: 'Drag a slider, release to apply. The original HDB doors and windows are not editable.'}), ...editList(u)] : []));
+    ...(sp.ops.length || u.extra.length ? [h('h4', {textContent: 'Doors and windows on this wall'}), h('div', {textContent: 'Type a position or size in cm and press Enter, or nudge with the buttons. A door fitted in an opening moves with it. HDB openings on black walls are structural: moving them is for visualising only.'}), ...editList(u)] : []));
 }
 function setDrop(g, d) { g.userData.drop = d; g.traverse(o => { if (o.userData.pan) o.scale.y = d / 2.3; }); }   // curtain length: panels stay hung from the rod
 // ---- type exact sizes: width (x), depth / length (z) and height (y) in cm for any piece; the bottom stays where it was ----
@@ -5475,13 +5505,14 @@ const CAT = {'Seating': ['Bean bag', 'Pouf', 'Floor cushion', 'Armchair', 'Sofa'
   'Tables & storage': ['Dresser + slide-out desk (walnut)', 'Dining table', 'Live-edge walnut table', 'Round walnut table', 'Terracotta sideboard', 'Desk', 'TV unit', 'Side table', 'Bookshelf', 'Shoe cabinet', 'Wardrobe'], 'Bedroom': ['King bed (183 x 191) + storage frame', 'Baby crib / cot (120 x 60 mattress)', 'Double bed', 'Nightstand', 'Make-up table with mirror', 'Full-length wardrobe (2.6 m)', 'Full-length wardrobe, wide (2.6 m x 2.0)'],
   'Kitchen units': ['Base cabinet', 'Drawer unit', 'Sink unit', 'Wall cabinet', 'Tall cabinet', 'Open shelving', 'Island counter', 'Terracotta tile island', 'Faucet'],
   'Robot vacuum': ['Robot vacuum dock', 'Robot vacuum'],
-  'Kitchen appliances': ['Fridge-freezer', 'Cooker', 'Induction hob', 'Cooker hood', 'Microwave', 'Dishwasher', 'Washing machine', 'Washer dryer', 'Dryer', 'Stacked washer + dryer', 'Rice cooker'],
+  'Kitchen appliances': ['Fridge-freezer', 'Fridge, retro mid-century (mint)', 'Side-by-side fridge (stainless)', 'Under-counter fridge', 'Cooker', 'Induction hob', 'Cooker hood', 'Microwave', 'Dishwasher', 'Washing machine', 'Washer dryer', 'Dryer', 'Stacked washer + dryer', 'Rice cooker'],
   'Bathroom': ['Toilet', 'Wash basin', 'Shower enclosure', 'Bathtub'], 'Lighting & fixtures': ['LED strip light', 'Floor lamp', 'Glass-shade floor lamp', 'Pendant light', 'Paper lantern pendant', 'Drum pendant', 'Dome pendants (red x3)', 'Ceiling fan', 'Air-con unit', 'Mirror'],
   'Hobby (sewing)': ['Sewing machine desk', 'Sewing table', 'Sewing machine (Brother 15P-style)', 'Overlocker (serger)', 'Top-down projector (sewing pattern)', 'Rolling work table (120 x 40, on wheels)', 'Pegboard'],
   'Computers': ['Computer monitor', 'Dual monitors', 'Dual monitors (wall mounted)', 'Ultrawide monitor'],
   'Coffee corner': ['Coffee bar', 'Espresso machine', 'Coffee grinder'],
   'Doors': ['Swing door', 'Glass door', 'Double door', 'French doors (glazed, double)', 'Sliding glass door (patio)', 'Kitchen sliding door', 'Sliding bedroom door', 'Folding door'],
   'Curtains': ['Day curtain + rod (opens)', 'Blackout curtain + rod (opens)'],
+  'Panels': ['Fluted wall panel (walnut)', 'Fluted glass panel (freestanding, black frame)', 'Fluted wood slat screen (room divider)'],
   'Soft & decor': ['Rug', 'Cowhide rug', 'Plant', 'Curtain + track']};
 // Add-item search: type to narrow the catalogue (every word must appear in the name or group); Up / Down to move, Enter or double-click adds
 const ITEMS = Object.entries(CAT).flatMap(([g, ks]) => ks.filter(k => MK[k]).map(k => ({k, g, hay: (k + ' ' + g).toLowerCase()}))); let addPick = ITEMS[0].k;
@@ -5825,7 +5856,7 @@ const keyOf = g => g.userData.key;
 const pst = g => ({p: [g.position.x, g.position.z], py: g.position.y, rx: g.rotation.x, ry: g.rotation.y, rz: g.rotation.z, s: [g.scale.x, g.scale.y, g.scale.z], lk: !!g.userData.locked, op: g.userData.open || 0, sw: g.userData.swing, dr: g.userData.drop, pj: g.userData.projY, ar2: g.userData.arm, c: matsOf(g).map(x => hexOf(x.color))});
 function snapshot() {
   return {v: 2, snap90, f: {living: $('fLiving').value, bed: $('fBed').value, wet: $('fWet').value}, wall: $('wallC').value,
-    dw: ALLW.filter(w => !walls.includes(w)).map(keyOf), w: walls.map(w => ({k: keyOf(w), off: wallOff(w), lk: !!w.userData.locked, ex: w.userData.extra})),
+    dw: ALLW.filter(w => !walls.includes(w)).map(keyOf), w: walls.map(w => ({k: keyOf(w), off: wallOff(w), lk: !!w.userData.locked, ex: w.userData.extra, eo: JSON.stringify(w.userData.spec.ops) !== w.userData.ops0 ? w.userData.spec.ops : undefined})),
     nw: walls.filter(w => w.userData.added).map(w => ({k: keyOf(w), s: {x0: w.userData.spec.x0, z0: w.userData.spec.z0, x1: w.userData.spec.x1, z1: w.userData.spec.z1, t: w.userData.spec.t, h: w.userData.spec.h, gl: w.userData.spec.gl}})),
     dp: ALLP.filter(q => !pieces.includes(q)).map(keyOf), b: ALLP.filter(q => pieces.includes(q)).map(q => ({k: keyOf(q), ...pst(q)})),
     x: pieces.filter(q => !ALLP.includes(q)).map(q => ({r: q.userData.recipe, n: q.name, ...pst(q)}))};
@@ -5844,7 +5875,7 @@ async function restore(st) {
   $('wallC').value = st.wall; wallMat.color.copy(lin(st.wall));
   (st.nw || []).forEach(o => newWall(o.s.x0, o.s.z0, o.s.x1, o.s.z1, o.s.t, o.k, {h: o.s.h, gl: o.s.gl}));   // before st.w, which then restores their openings, offset and lock
   st.dw.forEach(k => { const w = walls.find(q => keyOf(q) === k); if (w) { walls.splice(walls.indexOf(w), 1); w.userData.rects.forEach(r => { const i = solids.indexOf(r); if (i >= 0) solids.splice(i, 1); }); scene.remove(w); } });
-  st.w.forEach(o => { const w = walls.find(q => keyOf(q) === o.k); if (w) { if (o.ex && o.ex.length) { w.userData.extra = o.ex; rebuildWall(w); } if (o.off) moveWall(w, o.off); w.userData.locked = o.lk; } });
+  st.w.forEach(o => { const w = walls.find(q => keyOf(q) === o.k); if (w) { if (o.eo) w.userData.spec.ops = o.eo; if (o.ex && o.ex.length) w.userData.extra = o.ex; if (o.eo || (o.ex && o.ex.length)) rebuildWall(w); if (o.off) moveWall(w, o.off); w.userData.locked = o.lk; } });
   st.dp.forEach(k => { const q = pieces.find(x => keyOf(x) === k); if (q) del(q); });
   st.b.forEach(o => { const q = ALLP.find(x => keyOf(x) === o.k); if (q && pieces.includes(q)) applyPiece(q, o); });
   for (const o of st.x) { try { const g = await build(o.r, o.n); if (g) applyPiece(g, o); } catch (e) { console.warn('skip', o.n, e); } }
