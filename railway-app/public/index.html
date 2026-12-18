@@ -18,7 +18,7 @@ input[type=color]{width:44px;height:24px;padding:0;border:1px solid #ccc}
 <div id="panel">
  <h4>Selected item</h4><div id="sel"></div><h4>Measure between two points</h4><div>Press <b>Measure</b> (or the M key), then click point A and point B. A ruler appears between them. Without the button: Option/Alt-click, triple-click, or three fingers on a touchscreen. Esc clears. Points snap to a box corner within 8 cm.</div><div id="pp" style="font-size:12px;line-height:1.5;margin:4px 0">No points yet.</div><button id="ppClear">Clear measurement</button>
  <div id="meas" style="margin-top:6px;padding:6px 8px;background:#0001;border-radius:6px;font-size:12px;line-height:1.5;display:none"></div>
- <h4>Add item</h4><div class="row"><select id="addSel"></select><button id="bAdd">Add</button></div>
+ <h4>Add item</h4><div class="row"><input id="addQ" type="search" placeholder="Search items: type to narrow" autocomplete="off" style="flex:1;min-width:0;max-width:none"><button id="bAdd">Add</button></div><div id="addList" style="max-height:190px;overflow:auto;margin-top:4px;border:1px solid #0002;border-radius:6px;font-size:12px"></div>
  <div>Walls drag by default and snap where they meet another wall at a right angle. Lock a wall to stop it moving. Shift = no snap.</div>
  <h4>Add wall</h4><div class="row"><select id="nwDir"><option value="h">East–West</option><option value="v">North–South</option></select><input id="nwLen" type="number" value="2" step=".1" style="width:48px"> m <input id="nwT" type="number" value="10" style="width:44px"> cm thick</div><div class="row"><select id="nwStyle"><option value="full">Full height</option><option value="half">Half wall</option><option value="glass">Half wall + fluted glass above</option></select><input id="nwH" type="number" value="100" style="width:44px"> cm high</div><button id="bNewWall">Add wall</button> <div>It appears where the camera looks. Then slide, resize, rotate or cut doors in it.</div>
  <h4>Add from the web / your files</h4>
@@ -5129,6 +5129,13 @@ const MK = {
   'Terracotta sideboard': (x, z) => piece('Terracotta sideboard', () => { fb(x, z, 1.5, .4, .9, 0xb5522f); [-.37, .37].forEach(o => fb(x + o, z + .2, .72, .012, .7, 0, .1, glass)); fb(x, z, .02, .4, .7, C.dk, .1); fb(x, z, 1.5, .4, .04, 0x6b4226, .9); }),
   'Computer monitor': (x, z) => piece('Computer monitor', () => monitor(x, z, .61, .35)),
   'Dual monitors': (x, z) => piece('Dual monitors', () => { monitor(x - .29, z, .54, .31, .22); monitor(x + .29, z, .54, .31, -.22); }),
+  // Wall-mounted dual monitors: a rail screwed to the wall with two short arms, each screen angled slightly inward. Faces +z (rotate for other walls); screen centres sit 1.30 m up, use Raise to change.
+  'Dual monitors (wall mounted)': (x, z) => piece('Dual monitors (wall mounted)', () => {
+    const scr = new THREE.MeshStandardMaterial({color: lin(0x14171c), emissive: lin(0x1c2b3d), emissiveIntensity: .7, roughness: .2}), bz = m(0x1a1a1a, .5), W = .54, H = .31, cy = 1.3;
+    fb(0, .01, .7, .02, .05, 0, cy - .025, steel);                                  // wall rail
+    for (const s of [-1, 1]) { fb(s * .29, .07, .04, .12, .04, 0, cy - .02, steel);   // arm
+      const outer = target, G = new THREE.Group(); G.position.set(s * .29, cy - H / 2 - .01, .15); G.rotation.y = -s * .22; outer.add(G); target = G;
+      fb(0, 0, W + .02, .028, H + .02, 0, 0, bz); fb(0, .0145, W - .02, .004, H - .01, 0, .01, scr); fb(0, -.025, .1, .03, .1, 0, H / 2 - .04, steel); target = outer; } }),
   'Ultrawide monitor': (x, z) => piece('Ultrawide monitor', () => monitor(x, z, .82, .35)),
   // ---- hobby room: sewing ----
   'Sewing machine desk': (x, z) => piece('Sewing machine desk', () => { const cr = m(C.cream, .35), tl = m(C.teal, .4);
@@ -5466,12 +5473,25 @@ const CAT = {'Seating': ['Bean bag', 'Pouf', 'Floor cushion', 'Armchair', 'Sofa'
   'Kitchen appliances': ['Fridge-freezer', 'Cooker', 'Induction hob', 'Cooker hood', 'Microwave', 'Dishwasher', 'Washing machine', 'Washer dryer', 'Dryer', 'Stacked washer + dryer', 'Rice cooker'],
   'Bathroom': ['Toilet', 'Wash basin', 'Shower enclosure', 'Bathtub'], 'Lighting & fixtures': ['LED strip light', 'Floor lamp', 'Glass-shade floor lamp', 'Pendant light', 'Paper lantern pendant', 'Drum pendant', 'Dome pendants (red x3)', 'Ceiling fan', 'Air-con unit', 'Mirror'],
   'Hobby (sewing)': ['Sewing machine desk', 'Sewing table', 'Sewing machine (Brother 15P-style)', 'Overlocker (serger)', 'Top-down projector (sewing pattern)', 'Rolling work table (120 x 40, on wheels)', 'Pegboard'],
-  'Computers': ['Computer monitor', 'Dual monitors', 'Ultrawide monitor'],
+  'Computers': ['Computer monitor', 'Dual monitors', 'Dual monitors (wall mounted)', 'Ultrawide monitor'],
   'Coffee corner': ['Coffee bar', 'Espresso machine', 'Coffee grinder'],
   'Doors': ['Swing door', 'Glass door', 'Double door', 'French doors (glazed, double)', 'Sliding glass door (patio)', 'Sliding bedroom door', 'Folding door'],
   'Curtains': ['Day curtain + rod (opens)', 'Blackout curtain + rod (opens)'],
   'Soft & decor': ['Rug', 'Cowhide rug', 'Plant', 'Curtain + track']};
-Object.entries(CAT).forEach(([g, ks]) => $('addSel').append(h('optgroup', {label: g}, ...ks.filter(k => MK[k]).map(k => h('option', {textContent: k})))));
+// Add-item search: type to narrow the catalogue (every word must appear in the name or group); Up / Down to move, Enter or double-click adds
+const ITEMS = Object.entries(CAT).flatMap(([g, ks]) => ks.filter(k => MK[k]).map(k => ({k, g, hay: (k + ' ' + g).toLowerCase()}))); let addPick = ITEMS[0].k;
+function drawAdd() {
+  const words = $('addQ').value.toLowerCase().split(/\s+/).filter(Boolean), list = ITEMS.filter(i => words.every(w => i.hay.includes(w)));
+  if (!list.some(i => i.k === addPick)) addPick = list.length ? list[0].k : null;
+  const box = $('addList'); box.innerHTML = '';
+  if (!list.length) box.append(h('div', {style: 'padding:6px 8px;opacity:.7', textContent: 'No match'}));
+  list.forEach(i => { const on = i.k === addPick, row = h('div', {style: 'padding:4px 8px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;' + (on ? 'background:#7a4a2e;color:#fff' : ''), onclick: () => { addPick = i.k; drawAdd(); }, ondblclick: () => $('bAdd').click()},
+    h('span', {textContent: i.k}), h('span', {style: 'opacity:.6;font-size:11px', textContent: i.g})); box.append(row); if (on) setTimeout(() => row.scrollIntoView({block: 'nearest'}), 0); });
+}
+$('addQ').oninput = drawAdd;
+$('addQ').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('bAdd').click(); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = [...$('addList').children].map((_, i) => i), rows = ITEMS.filter(i => $('addQ').value.toLowerCase().split(/\s+/).filter(Boolean).every(w => i.hay.includes(w))), x = rows.findIndex(i => i.k === addPick); if (rows.length) { addPick = rows[(x + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length].k; drawAdd(); } } };
+drawAdd();
 // New items appear where the camera is looking: the floor point under the screen centre (Walk/Tour: at most 3 m ahead)
 function spawnPoint() {
   cam.updateMatrixWorld(); ray.setFromCamera(new THREE.Vector2(0, 0), cam);
@@ -5480,7 +5500,7 @@ function spawnPoint() {
   const f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize();   // looking at the horizon or too far: 2.5 m ahead
   return cam.position.clone().addScaledVector(f, 2.5).setY(0);
 }
-$('bAdd').onclick = () => { const k = $('addSel').value, sp = spawnPoint(), g = MK[k](sp.x, sp.z); g.userData.recipe = {t: 'mk', k}; dragSkip = new Set(); fitPiece(g, g.position.x, g.position.z, true); select(g); };
+$('bAdd').onclick = () => { const k = addPick; if (!k) return toast('Nothing matches that search.'); const sp = spawnPoint(), g = MK[k](sp.x, sp.z); g.userData.recipe = {t: 'mk', k}; dragSkip = new Set(); fitPiece(g, g.position.x, g.position.z, true); select(g); };
 // Add from the web or your own files (.glb/.gltf). Every model is also stored in the browser (IndexedDB) so it survives reloads.
 const loader = new THREE.GLTFLoader();
 const idb = new Promise((ok, bad) => { const q = indexedDB.open('bto-models', 1); q.onupgradeneeded = () => q.result.createObjectStore('m'); q.onsuccess = () => ok(q.result); q.onerror = () => bad(q.error); });
@@ -5543,7 +5563,7 @@ const ROOMS = [['Main Bedroom',0,0,3.25,4.47],['Bedroom 2 – Hobby Room',3.25,0
   ['Household Shelter',11.1,5.15,12.95,8.05],['Living Room',9.25,1.1,12.95,5.15],['Dining',6.33,4.47,9.25,6.05],['Entrance Hall',9.6,5.15,11.1,8.6],['Hallway',3.25,3.35,9.25,4.47]];
 let lastRoom = '';
 const roomAt = (x, z) => (lastRoom = (ROOMS.find(([, a, b, c, d]) => x > a && x < c && z > b && z < d) || [lastRoom])[0]);
-const keys = {}; addEventListener('keydown', e => keys[e.code] = 1); addEventListener('keyup', e => keys[e.code] = 0);
+const keys = {}; addEventListener('keydown', e => { if (!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) keys[e.code] = 1; }); addEventListener('keyup', e => keys[e.code] = 0);
 let mode = 'doll', yaw = 0, pitch = 0, tourT = 0, drag = false, orbit;
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ptr = new THREE.Vector2(), hp = new THREE.Vector3();
 const aim = e => { const r = dom.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam); };
