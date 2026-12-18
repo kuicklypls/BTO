@@ -5005,12 +5005,12 @@ function setFabric(g, name, op) {
   nm.opacity = o; nm.transparent = o < .999; nm.depthWrite = o >= .9; nm.side = THREE.DoubleSide;
   meshes.forEach(q => { q.material = nm; }); g.userData.fab = {m: name, op: o};
 }
-function curtain(name, x, z, fabric) {   // two pleated panels on a rod; the Open slider bunches them toward the ends. Width: Length slider; faces +z, rotate for other walls
+function curtain(name, x, z, fabric, trk) {   // trk = hung from a ceiling track instead of a rod   // two pleated panels on a rod; the Open slider bunches them toward the ends. Width: Length slider; faces +z, rotate for other walls
   const g = piece(name, () => { const rod = m(0x3a3128, .4, .5);
-    fb(0, 0, 1.06, .025, .025, 0, 2.38, rod); [-.53, .53].forEach(o => { ball(o, 2.39, 0, .03, rod); fb(o * .96, -.035, .02, .07, .02, 0, 2.38, rod); });
-    for (const side of [-1, 1]) { const P = new THREE.Group(); P.userData.pan = true; P.position.set(side * .5, 2.36, 0); target.add(P); const outer = target; target = P;
+    if (trk) fb(0, 0, 1.1, .05, .04, C.dk, 2.52); else { fb(0, 0, 1.06, .025, .025, 0, 2.38, rod); [-.53, .53].forEach(o => { ball(o, 2.39, 0, .03, rod); fb(o * .96, -.035, .02, .07, .02, 0, 2.38, rod); }); }
+    for (const side of [-1, 1]) { const P = new THREE.Group(); P.userData.pan = true; P.position.set(side * .5, trk ? 2.5 : 2.36, 0); target.add(P); const outer = target; target = P;
       for (let i = 0; i < 11; i++) fb(-side * (i + .5) * .05, i % 2 ? .02 : -.02, .056, .012, 2.3, 0, -2.3, fabric); target = outer; } });
-  fabricize(g, fabric); g.userData.curtain = g.userData.track = true; g.position.set(x, 0, z); setOpen(g, 40); setDrop(g, 2.3); return g;
+  fabricize(g, fabric); g.userData.curtain = g.userData.track = true; g.position.set(x, 0, z); setOpen(g, trk ? 0 : 40); setDrop(g, trk ? 2.45 : 2.3); return g;
 }
 function tabletop(x, z, build) {   // small appliance as its own piece, sitting at desk height (0.76 m); Raise adjusts for a table at another height. Front faces +z.
   const outer = target, G = new THREE.Group(); G.position.set(x, .76, z); outer.add(G); target = G; build(); target = outer; return G;
@@ -5056,6 +5056,15 @@ const MK = {
   'Dining chair': (x, z) => piece('Dining chair', () => { fb(x, z, .42, .42, .06, C.mustard, .45); legs(x, z, .42, .42, .45, C.wood); fb(x, z - .2, .42, .05, .4, C.mustard, .5); }),
   'Dining table': (x, z) => piece('Dining table', () => { fb(x, z, 1.8, .9, .04, C.wood, .72); legs(x, z, 1.8, .9, .72, C.wood); }),
   'Desk': (x, z) => piece('Desk', () => { fb(x, z, 1.05, .5, .04, C.wood, .72); legs(x, z, 1.05, .5, .72, C.wood); }),
+  // Movable TV stand: two slim metal frames on castors, a wood shelf between them and a 55" TV (123 x 71 cm) on a back bracket. Front faces +z; push it around freely.
+  'Movable TV stand (rolling, with shelf)': (x, z) => piece('Movable TV stand (rolling, with shelf)', () => { const mt = m(0xd2cab8, .35, .8), wd = m(0xc9a574, .6), dk = m(0x1c1c1e, .5), tv = m(0x111113, .35),
+      scr = new THREE.MeshStandardMaterial({color: lin(0x14171c), emissive: lin(0x203040), emissiveIntensity: .6, roughness: .2});
+    for (const sd of [-1, 1]) { const px = x + sd * .45; fb(px, z, .04, .62, .035, 0, .07, mt);                       // foot bar
+      fb(px, z - .03, .035, .035, 1.5, 0, .1, mt); fb(px, z + .24, .03, .03, .62, 0, .1, mt);                        // tall post + short front post
+      for (const zz of [-.27, .27]) cyl(px, z + zz, .035, .065, dk, 0); }                                           // castors
+    fb(x, z + .08, .92, .3, .025, 0, .62, wd); fb(x, z - .03, .92, .02, .04, 0, .12, mt);                            // shelf + back stretcher
+    fb(x, z - .035, .92, .015, .45, 0, 1.0, mt);                                                                     // TV bracket
+    fb(x, z - .005, 1.23, .04, .71, 0, 1.0, tv); fb(x, z + .017, 1.2, .004, .68, 0, 1.015, scr); }),
   'TV unit': (x, z) => piece('TV unit', () => { fb(x, z, 1.8, .4, .3, C.wood, .15); legs(x, z, 1.8, .4, .15, C.wood); }),
   'Shoe cabinet': (x, z) => piece('Shoe cabinet', () => fb(x, z, .8, .3, 1.0, C.oak)),
   'Wardrobe': (x, z) => piece('Wardrobe', () => fb(x, z, 1.0, .6, 2.1, C.wood)),
@@ -5146,7 +5155,7 @@ const MK = {
   'Glass door': (x, z) => doorPiece('Glass door', x, z, () => { frame3(); leaf(-.45, .9, 1, C.oak, true); }),
   'Double door': (x, z) => doorPiece('Double door', x, z, () => { frame3(1.2); leaf(-.6, .6, 1, C.oak, false); leaf(.6, .6, -1, C.oak, false); }, 1.2),
   // Ceiling-track items: built 1 m long; use Length to stretch, drag to place anywhere, Rotate 90° to turn
-  'Curtain + track': (x, z) => { const fm = m(C.cream, 1); return fabricize(track('Curtain + track', x, z, () => { for (let i = 0; i < 14; i++) fb(-.5 + (i + .5) / 14, i % 2 ? .025 : -.025, .075, .03, 2.45, 0, .05, fm); }), fm); },
+  'Curtain + track': (x, z) => curtain('Curtain + track', x, z, new THREE.MeshStandardMaterial({color: lin(C.cream), roughness: 1, side: THREE.DoubleSide}), true),   // click it (or use the Open slider) to draw it open / closed
   // Sliding bedroom door: a solid walnut-veneer leaf hung from a top track on the room side of the wall, hidden behind a timber pelmet, with a recessed pull. Snaps into a door opening; the Open slider slides it along the wall to the right (rotate 180 degrees for left). Old layouts that used 'Sliding door' now get this one.
   'Sliding bedroom door': (x, z) => { const g = doorPiece('Sliding bedroom door', x, z, () => { const wd = m(0x7a4a2e, .5), dk = m(0x1c1815, .6), pw = 1.06, zf = .12;
       fb(.52, zf, 2.2, .06, .12, 0, 2.12, wd);   // pelmet over the track
@@ -5519,7 +5528,7 @@ function renderSel() {
     h('button', {textContent: 'Delete', onclick: () => del(sel)}));
 }
 const CAT = {'Seating': ['Bean bag', 'Pouf', 'Floor cushion', 'Armchair', 'Sofa', 'Bar stool', 'Dining chair', 'Work chair, rolling (Secretlab-style)', 'Walnut dining chair', 'Leather lounge chair + ottoman', 'Curved velvet banquette'],
-  'Tables & storage': ['Dresser + slide-out desk (walnut)', 'Dining table', 'Live-edge walnut table', 'Round walnut table', 'Terracotta sideboard', 'Desk', 'TV unit', 'Side table', 'Bookshelf', 'Shoe cabinet', 'Wardrobe'], 'Bedroom': ['King bed (183 x 191) + storage frame', 'Baby crib / cot (120 x 60 mattress)', 'Double bed', 'Nightstand', 'Make-up table with mirror', 'Full-length wardrobe (2.6 m)', 'Full-length wardrobe, wide (2.6 m x 2.0)'],
+  'Tables & storage': ['Dresser + slide-out desk (walnut)', 'Dining table', 'Live-edge walnut table', 'Round walnut table', 'Terracotta sideboard', 'Desk', 'TV unit', 'Movable TV stand (rolling, with shelf)', 'Side table', 'Bookshelf', 'Shoe cabinet', 'Wardrobe'], 'Bedroom': ['King bed (183 x 191) + storage frame', 'Baby crib / cot (120 x 60 mattress)', 'Double bed', 'Nightstand', 'Make-up table with mirror', 'Full-length wardrobe (2.6 m)', 'Full-length wardrobe, wide (2.6 m x 2.0)'],
   'Kitchen units': ['Base cabinet', 'Drawer unit', 'Sink unit', 'Wall cabinet', 'Tall cabinet', 'Open shelving', 'Island counter', 'Terracotta tile island', 'Faucet'],
   'Robot vacuum': ['Robot vacuum dock', 'Robot vacuum'],
   'Kitchen appliances': ['Fridge-freezer', 'Fridge, retro mid-century (mint)', 'Side-by-side fridge (stainless)', 'Under-counter fridge', 'Cooker', 'Induction hob', 'Cooker hood', 'Microwave', 'Dishwasher', 'Washing machine', 'Washer dryer', 'Dryer', 'Stacked washer + dryer', 'Rice cooker'],
@@ -5766,7 +5775,7 @@ const HELP = {doll: 'Drag to rotate in any direction, right-drag to pan (or pres
 function setMode(mo) {
   mode = mo; orbit.enabled = mo === 'doll';
   [['bDoll', 'doll'], ['bWalk', 'walk'], ['bTour', 'tour']].forEach(([id, k]) => $(id).classList.toggle('on', k === mo));
-  ceil.forEach(c => c.visible = mo !== 'doll'); $('label').style.display = mo === 'doll' ? 'none' : 'block'; $('help').textContent = HELP[mo] + '  [build 18-Dec-C: curtain fabrics]';
+  ceil.forEach(c => c.visible = mo !== 'doll'); $('label').style.display = mo === 'doll' ? 'none' : 'block'; $('help').textContent = HELP[mo] + '  [build 18-Dec-E: curtains open, rolling TV stand]';
   if (mo === 'doll') { cam.position.set(6.5, 17, 14); orbit.target.set(6.5, 0, 4.4); orbit.update(); }
   if (mo === 'walk') { cam.position.set(10.35, 1.6, 8.0); yaw = 0; pitch = 0; }
   $('bPause').style.display = mo === 'tour' ? '' : 'none';
